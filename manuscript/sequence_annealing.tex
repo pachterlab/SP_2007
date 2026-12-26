@@ -1,0 +1,666 @@
+\documentclass{bioinfo}
+\copyrightyear{2006}
+\pubyear{2006}
+
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{latexsym}
+\usepackage{natbib}
+\bibpunct{(}{)}{;}{a}{,}{,}
+%% \usepackage{endfloat}
+%% % Place a framed note in the margin to tell where the figure should be.
+%% \renewcommand{\figureplace}{%
+%%  \marginpar{\fbox{\figurename~\thepostfig}}%
+%% }
+
+%% % Place a framed note in the margin to tell where the table should be.
+%% \renewcommand{\tableplace}{%
+%%  \marginpar{\fbox{\tablename~\theposttbl}}%
+%% }
+\DeclareMathOperator*{\argmax}{argmax}
+\long\def\symbolfootnote[#1]#2{\begingroup%
+\def\thefootnote{\fnsymbol{footnote}}\footnotetext[#1]{#2}\endgroup}
+
+\begin{document}
+\firstpage{1}
+
+\title[Multiple alignments by sequence annealing]{Multiple alignment by
+  sequence annealing}
+%\author[Sample \textit{et~al}]{Author\,$^{\rm a}$, Author\,$^{\rm b}$}
+\author[A~.S~.Schwartz and L.~Pachter]{Ariel S.~Schwartz\,$^{\rm a,*}$, Lior Pachter\,$^{\rm b}$}
+\address{$^{\rm a}$EECS, Computer Science Division and 
+$^{\rm b}$Department of Mathematics,\\University of California, Berkeley, CA 94720, USA}
+\maketitle
+\symbolfootnote[1]{To whom correspondence should be addressed.}
+\begin{abstract}
+
+\section{Motivation:}
+We introduce a novel approach to multiple alignment that is
+based on an algorithm for rapidly checking whether single matches
+are consistent with a partial multiple alignment.
+This leads to a {\em sequence annealing} algorithm,
+which is an incremental method for building multiple sequence
+alignments one match at a time. Our approach improves significantly
+on the standard progressive alignment approach to multiple alignment.
+\section{Results:}
+The sequence annealing algorithm performs well on benchmark test sets
+of protein sequences. It is not only sensitive, but also specific,
+drastically reducing the number of incorrectly aligned residues in
+comparison to other programs. The method allows for adjustment of
+the sensitivity/specificity tradeoff, and can be used to reliably
+identify homologous regions among protein sequences.
+\section{Availability:}
+An implementation of the sequence annealing algorithm is
+available at\\
+{\tt http://bio.math.berkeley.edu/amap/}
+
+\section{Contact:} \href{}{\{sariel, lpachter\}@\{cs,math\}.berkeley.edu}
+\end{abstract}
+
+\section{Introduction}
+
+The multiple alignment problem is to find all homologous amino
+acids, or nucleotides, among multiple sequences. This problem 
+is similar in some respects to the protein folding problem: each
+multiple alignment can be evaluated according to the homology
+relationships it specifies in the same way that the Gibbs
+free energy can be computed for a protein conformation. 
+However the differences between the problems reveal distinct fundamental 
+hurdles that lead to very different computational problems. 
+In protein folding the free energy of a conformation is 
+derived from a clear understanding of the underlying physics, 
+whereas in multiple alignment, the mechanisms of evolution 
+are not well understood leading to uncertainty over 
+how to evaluate multiple alignments. There is another fundamental
+difference: 
+while the space of protein
+conformations is infinite and difficult to explore completely,
+there are natural ``moves'' in the space
+based on changing backbone torsion angles or side chain conformations. 
+The space of multiple alignments, while also difficult to explore
+completely, is discrete and finite. However it 
+has been unclear
+how to perform ``small'' steps in the space, 
+making it difficult to accurately align single amino acids or
+nucleotides. In this paper we 
+show that it is possible to efficiently explore
+the space of multiple alignments using the smallest possible steps. 
+
+Existing programs for multiple sequence alignment are mostly based on 
+the idea of {\em progressive alignment} \citep{Feng87}. 
+We refer the reader to \citet{Batzoglou05}
+for a review of this approach to alignment. 
+Here we note that it is widely used, both by
+first generation programs such as CLUSTALW \citep{thompson94} and
+T-Coffee \citep{notredame00}, 
+as well as more recent programs such as Align-m \citep{vanWalle05}, MUSCLE \citep{edgar04} and
+ProbCons \citep{do05}. In terms of the space of multiple alignments, 
+we can think of progressive alignment as beginning with the ``null
+alignment'' where no two sequences are aligned, and proceeding via large
+steps to arrive at a complete alignment. Each step consists of 
+aligning either a pair of sequences to each other, or the alignment 
+of a two partial alignments of subsequences to each other.
+This is a fundamental weakness of progressive alignment. For example, 
+at the very first step two entire sequences are aligned, possibly
+incorrectly, because other informative sequences are not used. This 
+has been addressed by iterative refinement \citep{gotoh96}, which improves 
+on progressive alignment but still often fails to correct complex alignment
+errors involving multiple sequences.
+
+%There have been a few innovative approaches
+%to multiple alignment that do not involve progressive alignment. 
+%Among these we mention the homology mapping approach of Caspi
+%\cite{Caspi05}. Profile alignment based on HMMs \cite{profile} is arguably
+% not a progressive alignment method, but involves learning a profile HMM 
+%from a multiple alignment that is typically constructed using a
+%progressive alignment approach. 
+
+Another approach to multiple sequence alignment  was 
+introduced by \citet{morgenstern96} and pursued in a series 
+of papers developing the DIALIGN program \citep{morgenstern98,subramanian05}.
+The main idea was to address the 
+problems of progressive alignment by incrementally 
+aligning matching segments to each other, while 
+preserving the consistency of the alignment. This {\em
+  segment-to-segment} alignment approach effectively reduced
+the size of the steps taken by progressive alignment methods. 
+A key ingredient was the careful formulation of the multiple alignment
+problem via precise definitions of partial and global multiple
+alignments \citep{morgenstern99}. We discuss 
+these ideas in detail in Section 2. 
+
+In Section 3 we introduce the method of sequence annealing. We build 
+alignments one match at a time, ``annealing'' positions that are more likely 
+to be homologous, first. Using fast algorithms for online topological ordering \citep{katriel06}, 
+we are able to rapidly construct a consistent global multiple
+alignment. We remove the requirement of DIALIGN 
+that alignment proceed by segment-to-segment comparison, 
+and allow for segments of size 1. This eliminates the need 
+for many of the heuristics incorporated in DIALIGN. In order 
+to correctly align single residues, we compute posterior 
+probabilities for matches and gaps, using methods 
+described in \citet{holmes98,durbin98,do05,Schwartz06}.
+
+In Section 4 we show that sequence annealing improves
+on all existing methods for protein multiple sequence alignment. Not 
+only is sequence annealing more accurate, it is also very fast, even 
+though it is based on performing very small steps in multiple alignment
+space.
+
+\section{Alignment Posets}
+%\section{Online Topological Ordering and Alignment Constraints}
+\begin{figure}%figure1
+\centerline{\includegraphics[width=\columnwidth]{Figure1b.eps}}
+\caption{A set of four sequences, an alignment poset together
+with a linear extension, and a global multiple alignment. The function 
+from the set of sequence elements to the alignment poset that 
+specifies the multiple alignment is not shown, but is fully 
+specified by the diagram on the right. For example, the second
+element in the first sequence is $\sigma^1_2=G$, 
+and $\varphi(\sigma^1_2)$ corresponds to the fourth column of the multiple alignment.
+}\label{fig:01}
+\end{figure}
+We use the notation $\sigma^a_i$ to denote the $i^{th}$ element of a 
+sequence $\sigma^a =\sigma^a_1,\ldots,\sigma^a_n$ of length $n$. 
+By a set of sequence characters $S=\{\sigma^1,\ldots,\sigma^k\}$ we mean the set of $n_1+ n_2 \cdots+n_k$ 
+sequence characters that form the sequences $\sigma^1,\sigma^2,\ldots,\sigma^k$
+of lengths $n_1,n_2,\ldots,n_k$ respectively.
+A {\em partial global multiple alignment} of sequence characters $S=\{\sigma^1,\ldots,\sigma^k\}$
+is a partially ordered set $P=\{c_1,\ldots,c_m\}$ together 
+with a surjective function $\varphi:S \rightarrow P$ such that 
+$\varphi(\sigma^a_i) < \varphi(\sigma^a_j)$ if $i< j$.
+The elements of $P$ correspond to columns of the multiple alignment, 
+and the partial order specifies the order in which columns must appear. 
+We call $P$ an {\em alignment poset}, and 
+note that unless $P$ is a
+total order, there are columns of the partial 
+multiple alignment whose order is unspecified. 
+A {\em linear extension} of a partially ordered set $P=\{c_1,\ldots,c_m\}$ 
+is a permutation of the elements $c_1,\ldots,c_m$ such that
+whenever $c_i < c_j$, $i<j$. A {\em global multiple alignment} is a 
+partial global multiple alignment together with a linear extension of 
+the alignment poset $P$ (see Figure \ref{fig:01}). A similar representation using 
+\emph{directed acyclic graphs} instead of postes 
+is used by the Partial Order Alignment (POA) program \citep{lee02}, 
+and has also been used in the A-Bruijn alignment (ABA) program \citep{raphael04}.
+
+There is an important (trivial) case of a partial multiple alignment:
+
+
+{\bf Example (null alignment)}:
+A null global multiple alignment of $k$ sequence $S=\{\sigma^1,\ldots,\sigma^k\}$ 
+of lengths $n_1,\ldots,n_k$
+is a partial global multiple alignment $M_{Null}$ where the alignment poset $P$ 
+has size $\sum_k n_k$. Note that in this case $P$ must be a disjoint union of
+$k$ chains.  \qed
+
+Let $\mathcal{M}$ be the set of all partial multiple alignments of a set of
+sequences $S$. A {\em scoring function} for multiple alignments is  
+a function $f:\mathcal{M} \rightarrow \mathbb{R}$ which assigns a ``score'' to 
+each partial multiple alignment. The problem of 
+specifying biologically realistic scoring functions that 
+can be evaluated efficiently is an important open problem 
+that we do not address in this paper. In what follows, we make use of a 
+scoring function defined for alignments of pairs of sequences, 
+namely the \emph{alignment metric accuracy} \citep{Schwartz06}. 
+The score of a multiple alignment is defined to be the sum-of-pairs
+score for all of the pairwise alignments. This scoring function has
+useful properties explained in \citep{Schwartz06}, most notably 
+that the sum-of-pairs score is meaningful for producing an alignment
+``close'' to the true alignment. 
+
+
+\section{Sequence annealing}
+
+The goal of global multiple alignment is to find $\argmax_{M \in
+  \mathcal{M}} (f(M))$ where $M$ ranges over all partial multiple 
+alignments and $f$ is a scoring function. 
+In principle, $f$ can be evaluated at every partial multiple alignment but
+this is not feasible in practice, as the set $\mathcal{M}$ is large \citep{Dress98}. 
+
+We formalize a greedy approach to multiple alignment as follows:
+Let  $S$ be a collection of $k$ sequences of length $n_1,\ldots,n_k$ and 
+let $L=\sum_i n_i$.
+A {\em sequence annealing} for $S$ with scoring 
+function $f$  is a nesting of partial global multiple alignments $M_{L}
+\supset M_{L-1} \cdots \supset M_r$ where the alignment poset $P_i$
+associated to $M_i$ has 
+$|P_i| = i$ for all $i$, $P_{L}$ 
+is a null multiple alignment of $S$, and $f(M_{i+1}) \leq
+f(M_{i})$. Note that each multiple alignment $M_i$ consists of a 
+function $\varphi^{M_i}:S \rightarrow P$. 
+
+By definition, the sequence annealing process can only proceed by minimal steps that reduce the number of 
+columns in the (partial) alignment by one. This can only be done by \emph{merging} two existing columns 
+$c_k^{M_{i+1}},c_l^{M_{i+1}}$ into $c_k^{M_{i}}$, such that $\forall
+\sigma^a_j$, $\varphi^{M_i}(\sigma^a_j) = c_k^{M_i}$ 
+if $\varphi^{M_{i+1}}(\sigma^a_j) = c_l^{M_{i+1}}$, or $=\varphi^{M_{i+1}}(\sigma^a_j)$ otherwise. 
+The difficulty in finding a sequence annealing is that not all pairs of
+columns can necessarily be merged in a partial multiple alignment. 
+However it is natural to consider the algorithm in Figure \ref{fig:algorithm}.
+
+\begin{figure}
+\begin{algorithmic}[1]
+   \STATE $M_L \leftarrow M_{Null}$
+   \STATE $i \leftarrow L$
+   \WHILE{$\exists c_k^{M_i}, c_l^{M_i}$ such that\\$c_k^{M_i}$ and
+     $c_l^{M_i}$ can be merged to produce $M'$ and\\
+     $f(M') \geq f(M_i) $}
+   \STATE $M_{i-1} \leftarrow M'$
+   \STATE $i \leftarrow i - 1$
+   \ENDWHILE
+\end{algorithmic}
+\caption{A general sequence annealing algorithm.}
+\label{fig:algorithm}
+\end{figure}
+
+The time complexity of the algorithm depends on (a) the number of iterations of the main loop,
+(b) the time it takes to check the condition in line 3, and (c) the time
+it takes to merge the two columns.
+The time for (a) is simply $L - r + 1$. (c) can be done in $O(k)$ time, since there are at most
+$k - 1$ sequence elements that are affected by each $merge$ operation.
+The challenging step of the algorithm is (b). 
+
+In order to perform step (b) efficiently a weight $w(c_k^{M_L}, c_l^{M_L})$ is assigned to each pair of columns 
+in $M_L$. Candidate pairs with positive weights are placed in a heap in $O(Lk \log(Lk))$ time.\footnote{Here we 
+assume that the number of candidate pairs with positive weights per sequence position is of the order $O(k)$.}
+At every iteration of the algorithm the candidate pair $p$ with the highest weight is drawn from the heap
+in $O(1)$ time. The weight of $p$ is recalculated to account for $merge$ operations that involved the positions
+in $p$. If the new weight $w`$ is lower than the weight of the current top candidate in the heap the 
+edge is reinserted into the heap with the new weight $w`$ in $O(\log(Lk))$ time,
+otherwise $merge(p)$ is performed. 
+
+The $merge$ operation can be done efficiently using 
+an {\em online topological ordering} algorithm.
+Given a directed acyclic graph $G$, the {\em topological ordering
+  problem} is to find a function $ord:V \rightarrow N$ such that if $i
+\rightarrow j$ then $ord(i) < ord(j)$. Directed acyclic graphs 
+are equivalent to partially ordered sets, and the topological ordering
+problem is just the problem of finding a linear extension of the poset 
+(the former terminology is used in computer science, and the latter
+terminology in mathematics). It is easy to see 
+that the topological ordering problem is trivial \citep{tarjan72}. 
+The {\em online topological ordering problem} is the topological
+ordering problem where edges appear one at a time. This problem
+was first considered in \citet{alpern90,marchetti96}.
+Significantly for our application, the problem 
+admits efficient algorithms. We omit a detailed complexity
+analysis in this paper and refer the reader to \citet{deepak06}.
+In our implementation we adopted the algorithm of Pearch and Kelly \citep{pearce04},
+which has good time complexity and is relatively easy to implement.
+
+
+The correctness of the algorithm requires that the weight function $w(p)$ has the property that
+merging a pair with positive weight will result in $M_{i-1}$ for which $f(M_{i-1}) \geq f(M_i)$.
+Additionally, a good weight function should be correlated with $\delta = f(M_{i-1}) - f(M_i)$, such
+that pairs that have a higher potential contribution to the objective function will be merged earlier in
+the sequence annealing process. Since $w$ can change after each $merge$ operation, a naive algorithm will
+have to update the weights for all the affected pairs after every such operation, and reinsert them to the heap
+with the updated weights. To reduce the complexity of the algorithm we currently restrict $w$ to be independent
+of $merge$ operations, or to have the property that the weight of a pair can only be reduced after a $merge$ operation.
+The second property allows for a rapid evaluation of $w$. Only when a pair $p_l$ is fetched from the top of the heap,
+its weight $w'(p_l)$ is recalculated. Since $w'(p_l) \leq w(p_l)$, then $w'(p_l) = \max_{p_k \in H}\{w'(p_k)\}$ if and only if 
+$w'(p_l) \geq w(p_h)$, where $p_h$ is next top candidate pair in the heap $H$.
+
+%% In order to perform sequence annealing a number of nontrivial problem
+%% need to be solved. One needs
+%% \begin{enumerate}
+%% \item a method for reducing the size of the 
+%% alignment posets. 
+%% \item a carefully chosen scoring function for which it is possible 
+%% to prove that the score of the partial multiple alignments are
+%% increasing at all steps.
+%% \end{enumerate}
+
+%% The solution to problem (1) is the application of 
+%% an {\em online topological ordering} algorithm. 
+
+In order to specify a weighting function $w$, we first need to define an
+objective function for the global multiple alignment problem. 
+Such an objective function should be derived from the quality
+measures used to evaluate alignments.  The most widely used accuracy
+measure for multiple
+sequence alignment is the
+\emph{developer score ($f_D$)} \citep{sauder00}, which is equivalent to  
+the \emph{sum-of-pairs} score ($SP$) \citep{thompson94}. $f_D$ is a sensitivity measure,
+defined as the number of correctly aligned residue pairs in the evaluated alignment
+divided by the number of aligned residue pairs in the reference alignment.
+In \citet{Schwartz06} we show that using $f_D$ to derive the objective function leads to
+the \emph{over alignment} problem, in which many unrelated positions are aligned without much support, 
+resulting in low specificity, especially when aligning unrelated sequences, or sequences with unalignable regions.
+Moreover, sine most alignment programs are compared based on $f_D$ alone, programs that are considered
+to be very accurate can actually produce poor alignments that do not
+distinguish between related (homologous) and unrelated 
+sequence-regions.
+
+To solve this problem we introduced in \citet{Schwartz06} a new accuracy
+measure for global multiple 
+sequence alignment named \emph{alignment metric accuracy} ($AMA$), 
+which is based on a metric for multiple alignments. $AMA$ is defined as the fraction of residues that are aligned correctly 
+to another residue or to a gap, summed over all sequence pairs. We refer the reader to the original paper for a formal definition
+of the alignment metric, the AMA score, and further discussion about their properties.
+
+Given a probabilistic model for pairwise alignments, the \emph{match} posterior probabilities 
+$\mathrm{P}(\sigma^1_i \Diamond \sigma^2_j | \sigma^1,\sigma^2,\theta)$ assign a probability to the event that
+$\sigma^1_i$ is aligned to $\sigma^2_j$ given the probabilistic model
+specified by the parameters $\theta$ and the data \citep{durbin98}.
+Although {\em gap} posterior 
+probabilities $\mathrm{P}(\sigma^1_i \Diamond - | \sigma^1,\sigma^2,\theta)$
+and $\mathrm{P}(\sigma^2_j \Diamond - | \sigma^1,\sigma^2,\theta)$
+are not discussed in \citet{durbin98}, they are important
+and easy to derive.
+
+A key point is that there is a  family of objective functions, based on posterior
+decoding, that can be used to optimize
+the expected $f_D$ score, as well as the expected $AMA$ score:
+\begin{eqnarray}\label{eqn:newaccuracy}
+    && f^{G_f}(M) = \sum_{\sigma^a,\sigma^b | a \neq b} \left(
+  \vphantom{\sum} \right. \nonumber\\
+    && \sum_{\left\{(j,k)| \varphi^{M}(\sigma^a_j) = \varphi^{M}(\sigma^b_k)\right\}} \mathrm{P}(\sigma^a_j \Diamond \sigma^b_k | \sigma^a,\sigma^b,\theta)+\nonumber\\
+    && G_f \sum_{\left\{j | \forall \sigma^b_k \varphi^{M}(\sigma^a_j) \neq \varphi^{M}(\sigma^b_k)\right\}} \mathrm{P}(\sigma^a_j \Diamond - | \sigma^a,\sigma^b,\theta)+\nonumber\\
+    &&  G_f \sum_{\left\{k | \forall \sigma^a_j \varphi^{M}(\sigma^a_j)
+    \neq \varphi^{M}(\sigma^b_k)\right\}} \mathrm{P}(- \Diamond
+  \sigma^b_k | \sigma^a,\sigma^b,\theta) \left. \vphantom{\sum} \right).
+\end{eqnarray}
+In fact, these objective functions can be used
+to obtain a wide range of alignments, from the most specific to the most sensitive.
+When the \emph{gap-factor} parameter $G_f$ is set to 0, $f^0$ evaluates the expected $f_D$ score.
+$f^{0.5}$  evaluates the expected $AMA$ score.
+In general, setting $G_f$ to higher values results in alignments with higher specificity, while reducing the value of $G_f$ results
+in higher sensitivity.
+
+We propose two weight functions that are derived from $f$ as defined in \eqref{eqn:newaccuracy}.
+Both have a static and a dynamic version. The static weights are computed once using the null alignment, 
+and stay constant during the sequence annealing process, while the dynamic weights are recomputed (rapidly) for
+each top candidate column pair ($c_k,c_l$):
+
+\begin{eqnarray}
+  && \textrm{Let } Pmatch = \nonumber\\
+  &&\sum_{\left\{ \sigma^a_i \in \varphi{-1}(c_k)\right\}} \sum_{\left\{\sigma^b_j \in \varphi{-1}(c_l)\right\} }
+  \mathrm{P}(\sigma^a_i \Diamond \sigma^b_j | \sigma^a,\sigma^b,\theta),\nonumber\\
+  \nonumber\\
+  &&\textrm{and let } Pgap = \nonumber\\
+  &&\sum_{\left\{ \sigma^a_i \in \varphi{-1}(c_k)\right\}} \mathrm{P}(\sigma^a_i \Diamond - | \sigma^a,\sigma^b,\theta) +\nonumber\\  &&\sum_{\left\{\sigma^b_j \in \varphi{-1}(c_l)\right\}} \mathrm{P}(- \Diamond \sigma^b_j | \sigma^a,\sigma^b,\theta),\nonumber\\
+  \nonumber\\
+  &&\textrm{then}\nonumber\\
+  &&w^{G_f}_{maxstep}(c_k,c_l) =  \frac{Pmatch - G_f Pgap}{|\varphi^{-1}(c_k)||\varphi^{-1}(c_l)|}\nonumber\\
+  &&\textrm{ if } c_k \neq c_l \textrm{ and } - \infty \textrm{ otherwise},\\
+  \nonumber\\
+  &&\textrm{ and }\nonumber\\
+  &&w^{G_f}_{tgf}(c_k,c_l) =  \frac{Pmatch}{Pgap} - G_f\nonumber\\ 
+  &&\textrm{ if } c_k \neq c_l \textrm{ and } - \infty \textrm{ otherwise}.
+\end{eqnarray}
+
+
+
+%% \begin{eqnarray}
+%%   &&w^{G_f}_{maxstep}(c_k,c_l) =  \frac{1}{|\varphi^{-1}(c_k)||\varphi^{-1}(c_l)|}\nonumber\\
+%%   &&\sum_{\left\{ \sigma^a_i \in \varphi^{-1}(c_k)\right\}} \sum_{\left\{\sigma^b_j \in \varphi^{-1}(c_l)\right\}}
+%%   \mathrm{P}(\sigma^a_i \Diamond \sigma^b_j | \sigma^a,\sigma^b,\theta) - \nonumber\\
+%%   &&G_f \left(\mathrm{P}(\sigma^a_i \Diamond - | \sigma^a,\sigma^b,\theta) +  \mathrm{P}(- \Diamond \sigma^b_j | \sigma^a,\sigma^b,\theta) \right)\nonumber\\ 
+%%   &&\textrm{ if } c_k \neq c_l \textrm{ and } - \infty \textrm{ otherwise}.
+%% \end{eqnarray}
+
+%% \begin{eqnarray}
+%%   &&\textrm{Let } Pgap = \sum_{\left\{ \sigma^a_j \in \varphi{-1}(c_k)\right\}} \mathrm{P}(\sigma^a_j \Diamond - | \sigma^a,\sigma^b,\theta) +\nonumber\\
+%%   &&\sum_{\left\{\sigma^b_k \in \varphi{-1}(c_l)\right\}} \mathrm{P}(- \Diamond \sigma^b_k | \sigma^a,\sigma^b,\theta)\textrm{ and let } Pmatch = \nonumber\\
+%%   &&\sum_{\left\{ \sigma^a_j \in \varphi{-1}(c_k)\right\}} \sum_{\left\{\sigma^b_k \in \varphi{-1}(c_l)\right\} }
+%%   \mathrm{P}(\sigma^a_j \Diamond \sigma^b_k | \sigma^a,\sigma^b,\theta)\nonumber\\
+%%   &&\textrm{then}\nonumber\\
+%%   &&w^{G_f}_{tgf}(c_k,c_l) =  \frac{Pmatch}{Pgap} - G_f\nonumber\\ 
+%%   &&\textrm{ if } c_k \neq c_l \textrm{ and } - \infty \textrm{ otherwise}.
+%% \end{eqnarray}
+
+The first weight function $w^{G_f}_{maxstep}$ assigns the highest weight to the pair of columns $p_{max}$, for which the increase
+in the objective function $f^{G_f}$ divided by the number of new matched pairs is maximal.
+It is easy to see that this weight function satisfies the requirement that weights can only decrease following a $merge$ operation, since
+it is calculated by averaging over all newly matched residue pairs.
+
+While $w^{G_f}_{maxstep}$ is a good hill-climbing heuristic, and is
+useful for finding a local maxima of $f^{G_f}$ at the final alignment $M_r$,
+it has no guarantees for the alignments produced during the sequence annealing process.
+The second weight function $w^{G_f}_{tgf}$ addresses this issue. It is
+motivated by the empirical observation that when the optimal 
+pairwise alignment is found using dynamic programming, 99.8\% of the pairs that are matched in alignments that use higher gap-factor
+values for increased specificity also appear in alignments that use lower gap-factors for better sensitivity.
+Sequence annealing with $w_{tgf}$ emulates the process of slowly reducing the temperature (gap-factor in our analogy), 
+allowing pairs of columns whose weights become positive to align. Therefore at any step of the sequence annealing
+process the scoring function that is being optimized is $f^{temp}(M)$, where $temp = w^{G_f}_{tgf}(p_{max}) + G_f$.
+
+The following lemma shows that $w^{G_f}_{tgf}$ can only decrease after a
+$merge$ operation. 
+
+{\bf Lemma}: If $x_1,\ldots,x_n$ and $y_1,\ldots,y_n$ are positive
+numbers then
+\[ \max_k{\frac{x_k}{y_k}} \geq \frac{\sum_{k}x_k}{\sum_{k}y_k}. \]
+
+{\bf Proof}: We may assume without loss of generality that $\sum_k x_k =
+\sum_k y_k =1$. If $x_k<y_k$ for all $k$, then $\sum_k x_k < \sum_k y_k$ 
+which is a contradiction. \qed 
+
+\section{Results}
+We implemented sequence annealing by extending our existing 
+protein alignment software that already performs 
+posterior decoding based alignments.
+%maximum expected accuracy alignment. 
+The new program, AMAP 2.0, is 
+abbreviated by AMAP in this paper
+\footnote{AMAP uses the ProbCons parameters with a single pair of gap
+  states to generate pairwise posterior probabilities. The latest version of ProbCons uses two additional gap states, which we do not use in the current version of AMAP. 
+  We also slightly modified the initial state probabilities to \{$\pi_{match}$,$\pi_{insert}$,$\pi_{delete}$\} = \{0.4,0.3,0.3\}.}.
+
+The following variations of AMAP were tested:
+\begin{itemize}
+  \item AMAP - the program with its default settings. $w = w^{0.5}_{tgf}$ with dynamic weights.
+  \item $\mbox{AMAP}_{sn}$ - adjusted to maximize sensitivity. $w =
+    w^{0}_{maxstep}$ with static weights, and two rounds of consistency
+    transformations. This version of the program is best suited for
+    comparison with existing multiple alignment programs that focus on
+    maximizing sensitivity.
+  \item $\mbox{AMAP}_{sp}$ - adjusted for better specificity. $w = w^{4}_{tgf}$ with dynamic weights.
+\end{itemize}
+
+We compared the performance of AMAP with other
+alignment programs on the SABmark 1.65  datasets \citep{vanWalle05}. 
+SABmark includes two sets of reference alignments
+with known structure from the ASTRAL \citep{brenner00} database. The Twilight Zone set
+contains 1740 sequences with less than 25\% identity divided into 209 groups based on SCOP folds \citep{Murzin95}.
+The Superfamilies set contains 3280 sequences with less than 50\% identity divided into 425 groups.
+Additionally, each dataset has a ``false positives'' version, which contains unrelated sequences 
+with the same degree of sequence similarity in addition to the related sequences.
+Programs tested include
+Align-m 2.3 \citep{vanWalle05}, CLUSTALW 1.83 \citep{thompson94}, DIALIGN-T 0.2.1 \citep{subramanian05}, 
+MUSCLE 3.52 \citep{edgar04}, ProbCons 1.1 \citep{do05} and T-Coffee 3.84 \citep{notredame00}.
+Our main results are:
+\begin{itemize}
+\item The sensitivity of $\mbox{AMAP}_{sn}$ averaged over all positions
+  in both SABmark datasets (with and without false-positives) is higher than all tested programs, and is
+  achieved  with the highest specificity of all tested
+  programs. Remarkably, the specificity of $\mbox{AMAP}_{sn}$ is almost
+  3 times higher than the closest competitors in sensitivity.
+
+\item Both AMAP and $\mbox{AMAP}_{sp}$ get better modeler and alignment
+  metric accuracy scores than all other programs, including Align-m,
+  which is designed to optimize specificity rather than sensitivity. 
+
+%\item We demonstrate that AMAP significantly outperforms progressive
+%  alignment in optimizing our scoring function. This suggests
+%  that sequence annealing, even in the simple form we have implemented
+%  in this work, is successful at optimizing scoring functions for
+%  multiple alignments.
+
+\item The running time of AMAP is comparable to (and in some cases
+  faster) than that of DIALIGN-T, MUSCLE, ProbCons and T-Coffee. This
+  was achieved without any optimization for speed in the current prototype.
+\end{itemize}
+
+These results are detailed in Tables \ref{Tab:01} and \ref{Tab:02}
+that show the performance of all the alignment programs we tested
+measured with the developer, modeler and AMA accuracy measures on the
+SABmark 1.65 datasets without and with false positives respectively. 
+The developer score ($f_D$) measures sensitivity and the modeler score
+($f_M$) measures specificity. The $AMA$ measure, discussed earlier in
+the paper, provides a balanced assessment of the overall accuracy of an
+alignment. 
+
+\begin{table*}[t]
+\processtable{Comparison of protein alignment programs on the SABmark datasets with no false positives.\label{Tab:01}}
+{\begin{tabular}{lccccccccccccr}\toprule
+    & \multicolumn{3}{c}{Twilight (209)} & \multicolumn{3}{c}{Superfamilies (425)} &  \multicolumn{3}{c}{Overall by alignments} & \multicolumn{3}{c}{Overall by positions} & Average time\\
+    \cline{2-14}
+    Program & $f_D$ & $f_M$ & $AMA$ & $f_D$ & $f_M$ & $AMA$ & $f_D$ & $f_M$ & $AMA$ & $f_D$ & $f_M$ & $AMA$ & Seconds\\\midrule
+    Align-m & 21.6 & 23.6 & 51.7 & 49.2 & 45.6 & 56.9 & 40.1 & 38.3 & 55.2 & 35.2 & 45.4 & 56.6 & 12.7\\
+    CLUSTALW & 25.6 & 14.7 & 24.9 & 54.0 & 38.1 & 43.8 & 44.7 & 30.4 & 37.6 & 33.6 & 19.5 & 33.6 & \textbf{0.4}\\
+    DIALIGN-T & 21.3 & 19.8 & 45.5 & 49.9 & 44.9 & 54.8 & 40.4 & 36.6 & 51.7 & 33.9 & 38.6 & 52.5 & 1.4\\
+    MUSCLE & 27.3 & 16.4 & 27.6 & 56.3 & 40.3 & 46.4 & 46.8 & 32.4 & 40.2 & 37.5 & 22.5 & 31.7 & 2.1 \\
+    ProbCons & \textbf{32.1} & 21.1 & 37.3 & \textbf{59.8} & 44.4 & 51.8 & \textbf{50.7} & 36.7 & 47.0 & 43.0 & 34.1 & 46.9 & 4.5\\
+    T-Coffee & 26.7 & 18.1 & 35.2 & 56.5 & 42.8 & 50.3 & 46.7 & 34.7 & 45.3 & 39.4 & 31.5 & 44.5 & 11.3\\
+    $\mbox{AMAP}_{sn}$ & 30.9 & 22.4 & 40.9 & 58.8 & 45.3 & 53.3 & 49.6 & 37.8 & 49.2 & \textbf{43.3} & 39.1 & 51.9 & 2.4\\
+    AMAP & 24.0 & 28.3 & 51.2 & 52.8 & 54.6 & 59.5 & 43.3 & 45.9 & 56.8 & 32.5 & 59.7 & \textbf{59.6} & 1.7 \\
+    $\mbox{AMAP}_{sp}$ & 14.5 & \textbf{41.5} & \textbf{56.5} & 38.7 & \textbf{69.4} & \textbf{60.2} & 30.7 & \textbf{60.2} & \textbf{59.0} & 20.7 & \textbf{78.1} & 58.9 & 1.4\\
+    \botrule
+\end{tabular}}{Entries show the average developer ($f_D$), modeler ($f_M$) and alignment metric accuracy ($AMA$) scores. 
+  Best results are shown in bold. All numbers have been multiplied by 100.}
+\end{table*}
+
+\begin{table*}[t]
+\processtable{Comparison of protein alignment programs on the SABmark datasets with false positives.\label{Tab:02}}
+{\begin{tabular}{lccccccccccccr}\toprule
+    & \multicolumn{3}{c}{Twilight-FP (209)} & \multicolumn{3}{c}{Superfamilies-FP (425)} &  \multicolumn{3}{c}{Overall by alignments} & \multicolumn{3}{c}{Overall by positions} & Average time\\
+    \cline{2-14}
+    Program & $f_D$ & $f_M$ & $AMA$ & $f_D$ & $f_M$ & $AMA$ & $f_D$ & $f_M$ & $AMA$ & $f_D$ & $f_M$ & $AMA$ & Seconds\\\midrule
+    Align-m & 17.8 & 6.4 & 81.5 & 44.8 & 16.8 & 77.5 & 35.9 & 13.4 & 78.9 & 28.6 & 17.6 & 83.3 & 158.9\\
+    CLUSTALW & 20.4 & 2.4 & 35.5 & 50.9 & 7.4 & 37.0 & 40.8 & 5.7 & 36.5 & 31.2 & 4.0 & 34.2 & \textbf{1.7}\\
+    DIALIGN-T & 17.0 & 4.4 & 55.7 & 46.7 & 10.9 & 55.0 & 36.9 & 10.9 & 72.4 & 30.2 & 13.5 & 78.5 & 5.7\\
+    MUSCLE & 19.4 & 2.3 & 37.1 & 49.7 & 7.5 & 38.9 & 39.7 & 5.8 & 38.3 & 30.7 & 4.1 & 35.7 & 19.2\\
+    ProbCons & 26.7 & 4.4 & 55.7 & 56.0 & 10.9 & 55.0 & 46.3 & 8.8 & 55.2 & 34.7 & 6.4 & 54.2 & 28.5\\
+    T-Coffee & 13.0 & 2.3 & 56.5 & 42.5 & 9.3 & 56.6 & 32.8 & 7.0 & 56.6 & 26.7 & 6.6 & 62.6 & 61.2\\
+    $\mbox{AMAP}_{sn}$ & \textbf{27.3} & 6.6 & 68.3 & \textbf{56.1} & 14.1 & 63.8 & \textbf{46.6} & 11.6 & 65.3 & \textbf{35.7} & 17.7 & 81.1 & 13.5\\
+    AMAP & 19.2 & 9.8 & 84.4 & 46.4 & 27.0 & 84.2 & 37.4 & 21.4 & 84.2 & 27.4 & 30.1 & 88.5 & 11.2\\
+    $\mbox{AMAP}_{sp}$ & 12.7 & \textbf{17.3} & \textbf{91.0} & 35.7 & \textbf{45.9} & \textbf{91.1} & 28.1 & \textbf{36.5} & \textbf{91.1} & 19.1 & \textbf{50.1} & \textbf{91.4} & 10.0\\
+    \botrule
+\end{tabular}}{Entries show the average developer ($f_D$), modeler ($f_M$) and alignment metric accuracy ($AMA$) scores. 
+  Best results are shown in bold. All numbers have been multiplied by 100.}
+\end{table*}
+
+
+It is important to note that all 
+programs except for Align-m aim at maximizing sensitivity at the expense of specificity. It is therefore not surprising
+that these programs clearly have better $f_D$ scores than $f_M$ scores. On the other hand, AMAP allows to 
+control the sensitivity/specificity tradeoff, and is able to achieve
+best results on both measures. This is clear by examining Figure
+\ref{fig:02} which shows sensitivity and specificity of AMAP at various
+stages of the sequence annealing on the SABmark dataset with no
+false-positives (averaged over all positions). 
+All the points on the AMAP curve were produced with AMAP, except for the most sensitive point, which was produced by $\mbox{AMAP}_{sn}$. 
+The figure depicts one crucial difference between AMAP and all the other current alignment programs.
+While every other program, produces a single point, the sequence annealing method used in AMAP produces
+a series of alignments, starting with very specific alignments with low sensitivity, and ending at
+very sensitive alignments with lower specificity. It is clear that the AMAP line dominates all other programs, since
+for every alignment produced by some other program, there is a point on
+the AMAP line that has better sensitivity \emph{and} specificity.
+
+
+\begin{figure}%figure2
+\centerline{\includegraphics[width=\columnwidth]{Figure2.eps}}
+\caption{Comparison of different alignment programs with AMAP.}
+\label{fig:02}
+\end{figure}
+
+
+Although we disagree that alignment programs should be evaluated based on sensitivity alone, we
+will note that the $f_D$ scores of $\mbox{AMAP}_{sn}$ are 
+comparable to ProbCons, which is arguably the most accurate program in
+terms of sensitivity. This is not surprising since 
+AMAP and ProbCons use similar posterior probabilities. 
+While ProbCons has slightly better sensitivity than $\mbox{AMAP}_{sn}$ on the sets without
+false-positives when scores are averaged over alignments, $\mbox{AMAP}_{sn}$ has a slightly better score when
+the scores are averaged over all positions in all alignments together. This indicates that the sequence annealing
+method finds better alignments when the total number of residues in an alignment increases.
+The same trend is evident in the false-positives sets, in which $\mbox{AMAP}_{sn}$ achieves better scores 
+than ProbCons on all measures and datasets. This is again due to the fact that the false-positives sets are larger
+and therefore the alignments are less robust to errors made in early
+stages of the progressive alignment procedure used in ProbCons.
+Even more striking is the fact that while both programs achieve very similar $f_D$ scores, 
+$\mbox{AMAP}_{sn}$ has much better $f_M$ and $AMA$ scored than ProbCons (81.1 AMA compared to 54.2 on the false-positive
+sets averaged over all alignments), even though it is tuned to optimized sensitivity alone.
+Again, this can be explained by the fact that sequence annealing takes
+the smallest steps in the space of multiple alignments, and 
+fixes matches based on their overall contribution to the objective
+function score. In progressive alignment, once two sequences are chosen
+to be aligned, their entire alignment is determined without regard to
+the fact that the alignment of some residues may be unclear until later
+in the procedure.
+
+Both AMAP and $\mbox{AMAP}_{sp}$ get better $f_M$ and $AMA$ scores than all other programs, including Align-m, which 
+is designed to optimize specificity rather than sensitivity. AMAP achieves high specificity while still 
+producing respectable sensitivity scores. On most datasets, $\mbox{AMAP}_{sp}$ has better $AMA$ scores than AMAP,
+despite the fact that AMAP is tuned to optimize the $AMA$ scores. This can be explained by the fact that the parameters
+used to produce the posterior probabilities do not fit the SABmark data very well, and probably under-estimate the gap probabilities.
+
+AMAP compares favorably with most other programs in terms of running time, as well. 
+It takes only 13.5 seconds on average to align a group of sequences from the false-positives sets with current
+version of AMAP, which is still a prototype that has not yet been optimized for speed, compared
+to 19.2 seconds per query with MUSCLE, which is known to be optimized for fast running time.
+In fact, most of AMAP's running time is spent on computing the posterior probabilities and not on the actual 
+sequence annealing. Using sequence annealing also allows AMAP to produce in one run of the algorithm 
+a range of multiple sequence alignments, ranging from very specific to very sensitive alignments, since
+at every point of the algorithm a valid multiple sequence alignment can
+be produced from the current (partial) alignments.
+This allows users to see how the alignment is being built, and decide which alignment looks best for their purpose.
+
+\section{Summary and Future Directions}
+We have shown that sequence annealing is a practical alternative to
+progressive alignment that can be used for multiple alignment of 
+protein sequences. In addition to being 
+more accurate than existing methods, sequence annealing has the
+advantage that the intermediate alignments produced during the annealing 
+process are of use in identifying reliable portions of the multiple
+alignment. They provide the user with the ability to explore
+the tradeoff between sensitivity and specificity. 
+
+Although we have only considered multiple alignment of protein sequences
+in this paper there is no reason to expect that the methods we have 
+developed cannot be applied to DNA multiple alignment. In the case of 
+DNA, it may be necessary to further develop the sequence annealing 
+approach to allow for melting (in analogy with simulated annealing
+algorithms). Indeed, by revisiting certain annealing steps, it 
+may be possible to avoid local maxima of the scoring function. Indeed, we 
+do not, at this time, have a clear understanding of the landscape of 
+the scoring function we have proposed. This is a promising 
+direction for future research.
+
+Sequence annealing can also be used for local multiple alignment. A {\em 
+partial local multiple alignment} of sequence characters 
+$S=\{\sigma^1,\ldots,\sigma^k\}$ is a partially ordered set
+$P=\{c_1,\ldots,c_m\}$ together with a surjective function 
+$\varphi:S \rightarrow P$ such that if $x,y \in P$ with $x<y$ 
+then if $\sigma^a_i \in \varphi^{-1}(x)$ and $\sigma^a_j \in
+\varphi^{-1}(y)$, $i<j$. Note that the every partial global multiple 
+alignment is a partial local multiple alignment (but not vice versa). 
+A null local multiple alignment is the poset consisting of a disjoint
+union of singletons. Sequences can be annealed with the added
+``move'' of connecting components of the alignment posets without 
+collapsing elements. 
+
+In summary, sequence annealing opens up the possibility of exploring the
+space of multiple alignments, and allows for global optimization methods 
+to be applied directly to the multiple alignment problem.
+
+
+
+
+\section*{Acknowledgements}
+%Ariel Schwartz was partially supported by NSF grant EF 03-31494. 
+%Lior Pachter was partially supported by a Sloan Research Fellowship. 
+AS was supported by NSF grant EF 03-31494. 
+LP was supported by NIH grant R01HG2362 and NSF grant CCF0347992.
+\bibliographystyle{bioinformatics}
+\bibliography{references}
+\end{document}
+
+

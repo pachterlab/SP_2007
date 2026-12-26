@@ -1,0 +1,144 @@
+\begin{thebibliography}{}
+
+\bibitem[Ajwani {\em et~al.}, 2006]{deepak06}
+Ajwani,D., Friedrich,T.  and Meyer,U. (2006{\em{}}) An $o(n^{2.75})$ algorithm
+  for online topological ordering.
+\newblock {\em arXiv:cs.DS/0602073, } {\bf }.
+
+\bibitem[Alpern {\em et~al.}, 1990]{alpern90}
+Alpern,B., Hoover,R., Rosen,B.K., Sweeney,P.F.  and Zadeck,F.K. (1990{\em{}})
+  Incremental evaluation of computational circuits.
+\newblock In {\em Proceedings 1st Annual ACM-SIAM Symposium on Discrete
+  Algorithms} pp. 32--42.
+
+\bibitem[Batzoglou, 2005]{Batzoglou05}
+Batzoglou,S. (2005{\em{}}) The many faces of sequence alignment.
+\newblock {\em Brief. Bioinform., } {\bf 6}, 6--22.
+
+\bibitem[Brenner {\em et~al.}, 2000]{brenner00}
+Brenner,S.E., Koehl,P.  and Levitt,M. (2000{\em{}}) The {ASTRAL} compendium for
+  protein structure and sequence analysis.
+\newblock {\em Nucl. Acids Res., } {\bf 28} (1), 254--256.
+
+\bibitem[Do {\em et~al.}, 2005]{do05}
+Do,C.B., Mahabhashyam,M.S.P., Brudno,M.  and Batzoglou,S. (2005{\em{}})
+  {ProbCons: Probabilistic consistency-based multiple sequence alignment}.
+\newblock {\em Genome Res., } {\bf 15} (2), 330--340.
+
+\bibitem[Dress {\em et~al.}, 1998]{Dress98}
+Dress,A., Morgenstern,B.  and Stoye,J. (1998{\em{}}) The number of standard and
+  of effective multiple alignments.
+\newblock {\em Appl. Math. Lett., } {\bf 11} (4), 43--49.
+
+\bibitem[Durbin {\em et~al.}, 1998]{durbin98}
+Durbin,R., Eddy,S., Krogh,A.  and Mitchison,G. (1998{\em{}}) {\em {Biological
+  sequence analysis. Probablistic models of proteins and nucleic acids}}.
+\newblock Cambridge University Press.
+
+\bibitem[Edgar, 2004]{edgar04}
+Edgar,R.C. (2004{\em{}}) {MUSCLE: multiple sequence alignment with high
+  accuracy and high throughput}.
+\newblock {\em Nucl. Acids Res., } {\bf 32} (5), 1792--1797.
+
+\bibitem[Feng and Doolittle, 1987]{Feng87}
+Feng,D.F. and Doolittle,R.F. (1987{\em{}}) Progressive alignment of amino acid
+  sequences as a prerequisite to correct phylogenetic trees.
+\newblock {\em J. Mol. Evol., } {\bf 25}, 351--360.
+
+\bibitem[Gotoh, 1996]{gotoh96}
+Gotoh,O. (1996{\em{}}) Significant improvement in accuracy of multiple protein
+  sequence alignments by iterative refinement as assessed by reference to
+  structural alignments.
+\newblock {\em J. Mol. Biol., } {\bf 264}, 823--838.
+
+\bibitem[Holmes and Durbin, 1998]{holmes98}
+Holmes,I. and Durbin,R. (1998{\em{}}) Dynamic programming alignment accuracy.
+\newblock {\em J. Comp. Biol., } {\bf 5} (3), 493--504.
+
+\bibitem[Katriel and Bodlaender, 2006]{katriel06}
+Katriel,I. and Bodlaender,H.L. (2006{\em{}}) Online topological ordering.
+\newblock {\em ACM Transactions on Algorithms, } {\bf in press}.
+
+\bibitem[Lee {\em et~al.}, 2002]{lee02}
+Lee,C., Grasso,C.  and Sharlow,M.F. (2002{\em{}}) Multiple sequence alignment
+  using partial order graphs.
+\newblock {\em Bioinformatics, } {\bf 18} (3), 452--464.
+
+\bibitem[Marchetti-Spaccarnela {\em et~al.}, 1996]{marchetti96}
+Marchetti-Spaccarnela,A., Nanni,U.  and Rohnert,H. (1996{\em{}}) Maintaining a
+  topological order under edge insertions.
+\newblock {\em Information Processing Letters, } {\bf 59} (1), 53--58.
+
+\bibitem[Morgenstern {\em et~al.}, 1996]{morgenstern96}
+Morgenstern,B., Dress,A.  and Werner,T. (1996{\em{}}) Multiple {DNA} and
+  protein sequence alignment based on segment-to-segment comparison.
+\newblock {\em PNAS, } {\bf 93}, 12098--12103.
+
+\bibitem[Morgenstern {\em et~al.}, 1998]{morgenstern98}
+Morgenstern,B., Frech,K., Dress,A.  and Werner,T. (1998{\em{}}) {DIALIGN}:
+  finding local similarities by multiple sequence alignment.
+\newblock {\em Bioinformatics, } {\bf 14}, 290--294.
+
+\bibitem[Morgenstern {\em et~al.}, 1999]{morgenstern99}
+Morgenstern,B., Stoye,J.  and Dress,A. (1999{\em{}}).
+\newblock Consistent equivalence relations: a set-theoretical framework for
+  multiple sequence alignment.
+\newblock Technical Report Materialien und Preprints 133 University of
+  Bielefeld.
+
+\bibitem[Murzin {\em et~al.}, 1995]{Murzin95}
+Murzin,A.G., Brenner,S.E., Hubbard,T.  and Chothia,C. (1995{\em{}}) {SCOP: a
+  structural classification of proteins database for the investigation of
+  sequences and structures}.
+\newblock {\em J. Mol. Biol., } {\bf 247} (4), 536.
+
+\bibitem[Notredame {\em et~al.}, 2000]{notredame00}
+Notredame,C., Higgins,D.  and Heringa,J. (2000{\em{}}) {T-Coffee: A novel
+  method for multiple sequence alignments}.
+\newblock {\em J. Mol. Biol., } {\bf 302}, 205--217.
+
+\bibitem[Pearce and Kelly, 2004]{pearce04}
+Pearce,D.J. and Kelly,P.H.J. (2004{\em{}}) A dynamic algorithm for
+  topologically sorting directed acyclic graphs.
+\newblock In {\em Proceedings of the {W}orkshop on {E}fficient and experimental
+  {A}lgorithms} vol. 3059, of {\em Lecture Notes in Computer Science} pp.
+  383--398 Springer-Verlag.
+
+\bibitem[Raphael {\em et~al.}, 2004]{raphael04}
+Raphael,B., Zhi,D., Tang,H.  and Pevzner,P. (2004{\em{}}) {A novel method for
+  multiple alignment of sequences with repeated and shuffled elements}.
+\newblock {\em Genome Res., } {\bf 14} (11), 2336--2346.
+
+\bibitem[Sauder {\em et~al.}, 2000]{sauder00}
+Sauder,J.M., Arthur,J.W.  and Dunbrack,R.L. (2000{\em{}}) Large-scale
+  comparison of protein sequence alignment algorithms with structure
+  alignments.
+\newblock {\em Proteins, } {\bf 40} (1), 6--22.
+
+\bibitem[Schwartz {\em et~al.}, 2006]{Schwartz06}
+Schwartz,A.S., Myers,E.  and Pachter,L. (2006{\em{}}) Alignment metric
+  accuracy.
+\newblock {\em arxiv.org/abs/q-bio.QM/0510052, } {\bf }.
+
+\bibitem[Subramanian {\em et~al.}, 2005]{subramanian05}
+Subramanian,A.R., Weyer-Menkhoff,J., Kaufmann,B.  and Morgenstern,B.
+  (2005{\em{}}) {DIALIGN-T}: an improved algorithm for segment-based multiple
+  alignment.
+\newblock {\em BMC Bioinformatics, } {\bf 6}, 66.
+
+\bibitem[Tarjan, 1972]{tarjan72}
+Tarjan,R.E. (1972{\em{}}) Depth first search and linear graph algorithms.
+\newblock {\em SIAM Journal on Computing, } {\bf 1} (2), 146--160.
+
+\bibitem[Thompson {\em et~al.}, 1994]{thompson94}
+Thompson,J.D., Higgins,D.G.  and Gibseon,T.J. (1994{\em{}}) {CLUSTALW}:
+  improving the sensitivity of progressive multiple sequence alignment through
+  sequence weighting, position-specific gap penalties and weight matrix choice.
+\newblock {\em Nucl. Acids Res., } {\bf 22}, 4673--4680.
+
+\bibitem[Van~Walle {\em et~al.}, 2005]{vanWalle05}
+Van~Walle,I., Lasters,I.  and Wyns,L. (2005{\em{}}) {SABmark--a benchmark for
+  sequence alignment that covers the entire known fold space}.
+\newblock {\em Bioinformatics, } {\bf 21} (7), 1267--1268.
+
+\end{thebibliography}

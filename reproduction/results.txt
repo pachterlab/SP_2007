@@ -1,0 +1,18 @@
+Align-m scores 24 / 24, times 0 / 2
+CLUSTALW scores 24 / 24, times 1 / 2
+DIALIGN-T scores 24 / 24, times 2 / 2
+MUSCLE scores 24 / 24, times 0 / 2
+ProbCons scores 16 / 24, times 1 / 2
+T-Coffee scores 0 / 24, times 0 / 2
+AMAPsn scores 24 / 24, times 2 / 2
+AMAP scores 24 / 24, times 2 / 2
+AMAPsp scores 24 / 24, times 2 / 2
+scores 184
+seconds 10
+1 pooled_fd journal leader AMAPsn workbook leader AMAPsn
+1 pooled_fm journal leader AMAPsp workbook leader AMAPsp
+1 pooled_ama journal leader AMAP workbook leader AMAP
+2 pooled_fd journal leader AMAPsn workbook leader T-Coffee
+2 pooled_fm journal leader AMAPsp workbook leader AMAPsp
+2 pooled_ama journal leader AMAPsp workbook leader AMAPsp
+Equation (1) at zero vs expected developer score (Fraction(4, 5), Fraction(2, 5)) (Fraction(3, 5), Fraction(3, 5))
