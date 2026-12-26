@@ -1,0 +1,4 @@
+52 AMAP configurations, number better than Align-m on both metrics 0
+Figure: sensitivity 43.10538%, specificity 32.34519%, pixel (629.500, 94.500), distance 0.000
+Workbook: sensitivity 43.07494%, specificity 32.30732%, pixel (629.787, 94.772), distance 0.395
+Table: sensitivity 39.40000%, specificity 31.50000%, pixel (635.915, 127.552), distance 33.669

@@ -1,0 +1,6 @@
+# Optional figure dependencies. Only the original Excel extraction requires xlrd.
+matplotlib>=3.9
+numpy>=1.23
+Pillow>=9
+scipy>=1.9
+xlrd>=2,<3

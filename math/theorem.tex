@@ -1,0 +1,229 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.97in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,fancyhdr,xcolor}
+\definecolor{ink}{HTML}{142B42}
+\definecolor{accent}{HTML}{006E66}
+\usepackage[colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={What does sequence annealing optimize?}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textcolor{accent}{\textsf{AMAP \quad / \quad Mathematical note}}}
+\fancyhead[R]{\small\textcolor{ink}{\textsf{Schwartz and Pachter (2007) \quad / \quad Retrospective analysis}}}
+\fancyfoot[L]{\small\href{https://github.com/pachterlab/SP_2007/tree/main/math}{\textsf{pachterlab/SP\_2007 \quad / \quad Proofs and exact checks}}}
+\fancyfoot[R]{\small\thepage}
+\newtheorem{theorem}{Theorem}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\head}[1]{\par\noindent{\Large\bfseries\color{ink}#1}\par\medskip}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1em}
+\begin{document}
+\head{What does sequence annealing optimize?}
+\noindent
+How much of the alignment problem can one greedy run solve? For the dynamic
+ratio rule of Schwartz and Pachter [1], a single run gives an optimal cut of
+its own merge forest for \emph{every} gap factor. The comparison includes cuts
+that no stopping time would visit. We prove this result, give its limits, and
+derive a sharp bound on the cost of substituting expected pair count for
+expected sensitivity. These are retrospective results, separate from the
+2007 article. We make no claim of historical priority.
+
+\paragraph{Columns and order.}
+Take finitely many finite sequences. Regard each position as a distinct residue.
+An alignment partitions the residues into columns. Each column contains at most
+one residue per sequence, and the directed graph of columns, with an arc for
+each successive pair in a sequence, is acyclic. A topological ordering displays
+the alignment. Different displays of the same partition have the same score.
+
+A merge of columns $A,B$ is legal exactly when neither can reach the other.
+Indeed, a path between them forbids identification, including the case of
+adjacent positions. Conversely any cycle created by identification lifts to a
+path between $A$ and $B$ in the original graph. Two columns sharing a sequence
+are already comparable.
+
+\paragraph{Scoring.}
+For a pair $e$ of residues from distinct sequences, let $p_e\geq 0$ be the
+posterior probability of a match, and $q_e$ the sum of the two probabilities
+that each residue is aligned to a gap in the other's sequence. Assume throughout
+the merge analysis that these weights are fixed and $q_e>0$. Write $E(M)$
+for the pairs within columns. Relative to the alignment of singletons,
+equation (1) of [1], counting each sequence pair once, becomes
+\[
+   S_g(M)=\sum_{e\in E(M)}(p_e-gq_e), \qquad g\geq 0.
+\]
+Each newly matched pair earns its match probability and removes two gap
+contributions. Put $P(A,B)=\sum_{a\in A,b\in B}p_{\{a,b\}}$ and define $Q$
+similarly. A legal merge gains $P-gQ=Q(r-g)$, where $r=P/Q$.
+
+\paragraph{The exact dynamic rule.}
+Starting from singletons, reconsider \emph{all} legal pairs at every step.
+Merge a pair of largest $r$ if $r>g$, otherwise stop. Resolve ties in a fixed
+order independent of $g$. Each merge makes a binary node with children $A,B$.
+Let $F$ be the resulting forest at $g=0$, with each internal node labelled by
+its ratio at creation. A \emph{cut} chooses one node on every root-to-leaf
+path, allowing different depths on different branches. Its nodes are columns.
+
+\medskip\noindent\small
+\textit{Scope.} This rule idealizes the paper's dynamic $w_{\rm tgf}$.
+The sparse implementation, thresholds, queue, ties at equality and other
+AMAP modes require separate analysis.
+\newpage
+\normalsize
+\head{One forest for all gap factors}
+
+\begin{theorem}[Optimal cuts]\label{thm:cuts}
+The successive merge ratios are nonincreasing. For any $g\geq0$ the exact rule
+takes the prefix of $F$ with labels strictly greater than $g$. Its alignment
+$M_g$ maximizes $S_g$ over every cut of $F$. Moreover, no feasible coarsening
+of $M_g$, even one outside $F$, improves its score.
+\end{theorem}
+\begin{proof}
+After merging $A,B$, any remaining legal pair of untouched columns was legal
+before the merge, since directed paths persist under contraction. If the
+merged column $U$ can merge with $C$, both $A,C$ and $B,C$ were legal.
+Additivity gives
+\[
+ r(U,C)=
+ \frac{Q(A,C)r(A,C)+Q(B,C)r(B,C)}{Q(A,C)+Q(B,C)}.
+\]
+This average cannot exceed the larger of its two inputs, hence cannot
+exceed the ratio just chosen. It can exceed the \emph{smaller} input.
+Thus the maximum never increases. Changing $g$ affects only stopping, proving
+the prefix assertion.
+
+Every cut is feasible. Display the final roots in topological order, replacing
+each by its selected descendants in any order. Within one root no two
+residues come from the same sequence, so this respects all sequence orders.
+
+For an internal node $v$ let $P_v,Q_v$ refer to its two children.
+Every pair of leaves in one root is charged exactly once, at its least common
+ancestor. Hence a cut $C$ has score
+\[
+ S_g(C)=\sum_{v\text{ at or below a selected node, internal}}(P_v-gQ_v)
+ \ \leq\ \sum_{v\text{ internal}}\max\{P_v-gQ_v,0\}.
+\]
+The positive terms are closed under taking internal descendants, by
+monotonicity. The prefix takes precisely these terms, so it attains the bound.
+At equality a zero-gain merge is optional subject to the cut constraint.
+
+Finally, any two current columns joined in a feasible coarsening must be
+incomparable in the current graph. A path would force all its vertices into
+one column and identify successive positions of a sequence. Each pair of
+columns grouped by the coarsening therefore contributes a nonpositive gain
+at stopping. Summing these disjoint sets of residue pairs proves the claim.
+\end{proof}
+
+\noindent\textbf{Consequence.}
+The optimal value over cuts is a convex, piecewise linear function of $g$,
+with a change in slope of $\sum_{v:r_v=g}Q_v$ at each distinct positive
+label. One can recover the entire curve by storing the two sums at each merge.
+The nesting concerns predicted pairs. Empirical specificity against a fixed
+reference need not increase when pairs are removed.
+
+\newpage
+\head{When can the greedy answer be globally optimal?}
+
+\begin{cor}[A sufficient condition]
+Fix $g$. Suppose the set of all residue pairs with $p_e-gq_e>0$ is exactly
+$E(T)$ for a feasible alignment $T$. Then the exact rule returns $T$, which
+maximizes $S_g$ over all feasible alignments.
+\end{cor}
+\begin{proof}
+Initially every column lies inside one column of $T$. As long as this holds,
+merging across target columns has nonpositive gain. Within any split target
+column every merge has positive gain and is legal, since the target is a
+feasible coarsening. Induction gives $T$. It attains the sum of all positive
+pair contributions, an upper bound for every alignment.
+\end{proof}
+
+\begin{prop}[A limit of greedy decoding]
+At zero gap factor the ratio between the greedy expected count and the optimal
+expected count can be arbitrarily small, even for two sequences and coherent
+posterior probabilities. Globally optimal pair sets need not be nested as $g$
+varies.
+\end{prop}
+\begin{proof}
+Take two sequences of length $n\geq2$. Place probability $2/5$ on the full
+diagonal $D$, $1/2$ on the alignment $X$ matching only $(1,n)$, and $1/10$ on
+the empty match set. Each endpoint of $X$ has gap probability $1/10$.
+All other residues have gap probability $3/5$. Thus $r(X)=5/2$, whereas
+each diagonal ratio is at most $(2/5)/(7/10)=4/7$. All other ratios are zero.
+
+The first greedy match is $(1,n)$. It precludes every other match by order or
+by shared endpoint. At $g=0$ the greedy value is $1/2$ whereas $D$ gives
+$2n/5$, the optimum. Their ratio is $5/(4n)$. For $n=2$ the unique optimal
+pair set changes from $D$ at $g=0$ to $X$ at $g=1/2$. Indeed, the scores at
+$1/2$ are $1/10$ and $2/5$, respectively, and both diagonal contributions are
+positive. Neither pair set contains the other.
+\end{proof}
+
+\paragraph{What is monotone for global solutions?}
+Let $P_i,Q_i$ sum the match and gap weights inside an optimal alignment at
+$g_i$, with $0\leq g_1<g_2$. Comparing each solution at the other's parameter
+gives
+\[
+  g_1(Q_1-Q_2)\leq P_1-P_2\leq g_2(Q_1-Q_2).
+\]
+Consequently $Q_1\geq Q_2$ and $P_1\geq P_2$, even when individual matches
+change. The example concerns the score relative to singletons. It gives no
+corresponding ratio bound for a score that includes the baseline.
+
+\newpage
+\head{Expected sensitivity and a sharp bound}
+\noindent
+Let $R$ be a random reference pair set with $N=|R|>0$ almost surely, and
+$D(M,R)=|E(M)\cap R|/N$. The zero-gap objective in [1] equals the expected
+number of correct pairs, up to scale. The exact expected developer score is
+\[
+   \E D(M,R)=\sum_{e\in E(M)} w_e, \qquad
+   w_e=\E\frac{\ind_{\{e\in R\}}}{N}
+       =\sum_{k\geq1}\frac{\Pr(e\in R,N=k)}{k}.
+\]
+This follows by expanding the intersection count and taking expectations.
+For two sequences the usual maximum-weight noncrossing matching recurrence
+applies directly with weights $w_e$. If $N$ is fixed, $w_e=p_e/N$.
+For pooled AMA at $g=1/2$, the denominator is fixed by the sequence lengths,
+so the analogous normalization problem does not arise.
+
+\paragraph{Why match marginals alone cannot suffice.}
+In two strings of length three, always match $(3,3)$. Let $D$ denote the first
+two diagonal pairs, $X=\{(1,2)\}$, and use the following probabilities for
+the remaining matches.
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+ & $D$ & only $(1,1)$ & only $(2,2)$ & $X$ & neither pattern\\
+\midrule
+Law I  & .30 & 0 & 0 & .42 & .28\\
+Law II & .02 & .28 & .28 & .42 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both laws give the same match and gap marginals. Apart from the common last
+match, predicting $D$ contributes $.20$ under Law I and $.02(2/3)+.56/2$
+under Law II. Predicting $X$ contributes $.21$ under either law. Thus the
+optimal decision reverses.
+
+\begin{theorem}[Sharp sensitivity loss]
+If $0<a\leq N\leq b$, let $A$ maximize expected count and $B$ maximize
+expected sensitivity over the same candidates. Then
+\[
+  0\leq \E[D(B,R)-D(A,R)]\leq (b-a)/(b+a).
+\]
+The bound is sharp even for two sequences of length $a+b$ for integer $a,b$.
+\end{theorem}
+\begin{proof}
+Put $Z=D(B,R)-D(A,R)$. Then $|Z|\leq1$ and $\E[NZ]\leq0$, so
+$\E Z\leq \E[(1-2N/(a+b))Z]\leq (b-a)/(a+b)$.
+For sharpness take two incompatible blocks. Match the last $b$ positions to
+the first $b$ in order with probability $a/(a+b)$, or the first $a$ to the
+last $a$ with probability $b/(a+b)$. Every pair in one block crosses every
+pair in the other. The blocks tie on expected count. Choosing the larger loses
+exactly $(b-a)/(a+b)$ in expected sensitivity. Raising its probability slightly
+breaks the count tie and approaches the same bound for $a<b$.
+\end{proof}
+\small\noindent
+[1] A.~S. Schwartz and L.~Pachter, \href{https://doi.org/10.1093/bioinformatics/btl311}{Multiple alignment by sequence annealing},
+\emph{Bioinformatics} 23 (2007), e24--e29.
+\end{document}

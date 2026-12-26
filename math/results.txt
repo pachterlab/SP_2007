@@ -1,0 +1,4 @@
+219 posterior laws, 957 cuts including 249 outside the greedy paths
+1719 threshold checks, 1504 with a feasible positive pair set
+Greedy ratio and non-nesting examples verified
+Equal marginals with opposite sensitivity optima and sharp loss examples verified

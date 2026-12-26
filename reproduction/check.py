@@ -1,6 +1,8 @@
 """Compute SABmark scores from group counts, independently of Excel."""
 import csv,gzip,collections,statistics
 from pathlib import Path
+if not __debug__:
+    raise SystemExit('Run without -O to enable assertions.')
 R=Path(__file__).resolve().parent
 D=R.parent/'data'
 methods=dict(zip('Align-m CLUSTALW DIALIGN-T MUSCLE ProbCons T-Coffee AMAPsn AMAP AMAPsp'.split(),
@@ -52,10 +54,14 @@ for p in methods:
     print(p,'scores',stats[p,False,True],'/ 24, times',stats[p,True,True],'/ 2')
 for s in [False,True]:
     print('seconds' if s else 'scores',sum(stats[p,s,True] for p in methods))
+leaders=[]
 for t in ('1','2'):
     for k in ('pooled_fd','pooled_fm','pooled_ama'):
         rows=[v for v in out if v[0]==t and v[2]==k]
-        print(t,k,'journal leader',max(rows,key=lambda a:float(a[3]))[1],'workbook leader',max(rows,key=lambda a:a[4])[1])
+        journal = max(rows,key=lambda a:float(a[3]))[1]
+        workbook = max(rows,key=lambda a:a[4])[1]
+        leaders.append((journal,workbook))
+        print(t,k,'journal leader',journal,'workbook leader',workbook)
 # Equation (1). Work per unordered sequence pair. A common scale factor
 # from counting both orders cannot affect which candidate maximizes a score.
 from fractions import Fraction as Q
@@ -72,3 +78,8 @@ vals={(t,m,k):float(v) for t,m,k,v,*_ in out}
 assert vals['1','AMAPsn','pooled_fm']==39.1 < vals['1','Align-m','pooled_fm']==45.4
 assert sum(r[-1] for r in out if r[1].startswith('AMAP'))==78
 assert sum(r[-1] for r in out if r[2]!='seconds')==184
+
+assert sum(r[-1] for r in out if r[2]=='seconds')==10
+assert {r[1] for r in out if r[2]!='seconds' and not r[-1]}=={'T-Coffee','ProbCons'}
+assert leaders==[('AMAPsn','AMAPsn'), ('AMAPsp','AMAPsp'), ('AMAP','AMAP'),
+                 ('AMAPsn','T-Coffee'), ('AMAPsp','AMAPsp'), ('AMAPsp','AMAPsp')]

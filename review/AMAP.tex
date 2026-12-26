@@ -1,0 +1,116 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.9in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,graphicx,microtype,fancyhdr,xcolor,pdfpages}
+\definecolor{ink}{HTML}{142A41}
+\definecolor{accent}{HTML}{007A70}
+\usepackage[colorlinks=true,urlcolor=accent,pdftitle={Reproducing the SABmark results for AMAP}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textcolor{accent}{\textsf{\bfseries AMAP \quad / \quad Reproducibility}}}
+\fancyhead[R]{\small\textcolor{ink}{\textsf{Schwartz and Pachter (2007) \quad / \quad December 2026}}}
+\fancyfoot[L]{\small\href{https://github.com/pachterlab/SP_2007}{\textsf{pachterlab/SP\_2007 \quad / \quad Code, source data and calculations}}}
+\fancyfoot[R]{\small\thepage}
+\newcommand{\head}[1]{\par\noindent{\LARGE\sffamily\bfseries\color{ink}#1}\par\medskip}
+\newcommand{\sub}[1]{\par\medskip{\large\sffamily\bfseries\color{ink}#1}\par}
+\newcommand{\sn}{AMAP$_{\rm sn}$}
+\newcommand{\spc}{AMAP$_{\rm sp}$}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\begin{document}
+\head{Reproducing the SABmark results for AMAP}
+Ariel S. Schwartz and Lior Pachter,
+\href{https://doi.org/10.1093/bioinformatics/btl311}{\emph{Multiple alignment by sequence annealing}},
+\emph{Bioinformatics} \textbf{23}, e24--e29 (2007).
+
+\medskip
+\textbf{All 72 accuracy scores and all six average runtimes for the three AMAP
+settings in Tables 1 and 2 can be recovered to the published precision.}
+The March 2006 workbook retains group counts in two Excel pivot caches.
+These make it possible to recompute each score, including averages by
+alignment and ratios pooled over positions. The times are averages of the
+original timing records.
+
+\sub{Which method led each comparison?}
+The table gives the highest pooled score (\%) in the article and in the
+recalculation. Five of the six winners agree. In both benchmark conditions
+an AMAP setting leads on alignment metric accuracy (AMA) and specificity.
+\begin{center}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lllr@{\hskip 1.5em}lr@{}}
+\toprule
+False positives & Measure & \multicolumn{2}{c}{Published} & \multicolumn{2}{c}{Recalculated}\\
+\midrule
+No & Sensitivity & \sn & 43.3 & \sn & 43.3\\
+   & Specificity & \spc & 78.1 & \spc & 78.1\\
+   & AMA          & AMAP & 59.6 & AMAP & 59.6\\
+\addlinespace
+Yes & Sensitivity & \sn & 35.7 & T-Coffee & 41.1\\
+    & Specificity & \spc & 50.3 & \spc & 50.3\\
+    & AMA          & \spc & 91.4 & \spc & 91.4\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\includegraphics[width=\linewidth]{reproduction/comparison.pdf}
+
+\sub{What could be repeated?}
+The two caches agree on the counts used here. Each condition has 209
+Twilight and 425 Superfamily groups, giving 11,412 records across nine
+configurations and two conditions. The original AMAP 2.0 source also
+builds and passes a short alignment test. Reconstructing the entire
+benchmark from sequences would require the historical inputs, settings
+and run records. The archive supports rescoring the saved results.
+
+\newpage
+\head{What the comparison establishes}
+
+\sub{The computations}
+For predicted, reference and shared pair counts $P,R,H$, sensitivity is $H/R$
+and specificity is $H/P$. If $I$ is the number of shared gap assignments and
+$L$ the total number of residues counted over sequence pairs, AMA is
+$(2H+I)/L$. We reproduced the workbook convention of one for an empty
+fraction. We averaged group scores and, separately, summed counts before
+division to obtain pooled scores. All comparisons use the journal tables,
+which differ in places from the submitted tables.
+
+\sub{Two corrections to the interpretation}
+\textbf{Specificity.} The Results text credits \sn{} with both highest
+sensitivity and highest specificity. Table 1 gives \sn{} the highest
+pooled sensitivity (43.3\%), but its specificity is 39.1\%. Align-m scores
+45.4\%, default AMAP 59.7\% and \spc{} 78.1\%. The settings illustrate a
+tradeoff. The recalculation confirms all four specificity values.
+
+\textbf{Equation (1).} With the gap factor set to zero the objective is
+proportional to the expected number of correct matches. A random reference
+can have a variable number of matches. Consider two sequences of length two.
+With probability $2/5$ the reference matches both diagonal pairs, and with
+probability $3/5$ it matches only $(1,2)$. The two predictions have expected
+counts $4/5$ and $3/5$, respectively, but expected sensitivities $2/5$ and $3/5$.
+This distinction leaves the reported scores against fixed references intact.
+The \href{https://github.com/pachterlab/SP_2007/blob/main/math/theorem.pdf}{new mathematical note}
+derives the appropriate weights, bounds the loss and proves a separate
+guarantee for the dynamic merge rule.
+
+\sub{Comparators and Figure 3}
+Across all methods, 184 of 216 accuracy scores and 10 of 18 average times
+agree. All 24 T-Coffee scores and eight ProbCons scores differ. The next
+page compares the submitted artwork with the workbook and Table 1.
+The sensitivity ranking that changes on page 1 concerns Table 2, a different
+benchmark condition. The surviving files do not identify the final comparator
+runs, so there is no basis to substitute the archived values for the printed ones.
+
+A point on a line between settings need not represent a computed alignment.
+Of 52 AMAP settings in the workbook without false positives, none beats
+Align-m on both pooled measures. For example, \texttt{amap\_0.25} exceeds
+Align-m in sensitivity (35.658\% versus 35.172\%) and narrowly trails it in
+specificity (45.305\% versus 45.382\%). Other settings remain possible.
+
+\sub{Software and scope}
+After removing a candidate, AMAP 2.0 can inspect an empty queue
+(\texttt{MultiSequenceDag.h}, line 745). A guarded copy reaches this case
+on two single residues. Its impact on the published runs is unknown.
+
+\small\textcolor{ink}{This retrospective check was prepared with Codex for a coauthor
+of the paper. The archived results and the paper may share the same underlying runs.
+\href{https://github.com/pachterlab/SP_2007/tree/main/provenance}{Sources and coverage}.}
+
+\includepdf[pages=1]{reproduction/AMAP-Figure-3.pdf}
+\end{document}

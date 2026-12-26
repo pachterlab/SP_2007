@@ -1,53 +1,53 @@
-# AMAP · post-publication review
+# Reproducing the SABmark results for AMAP
 
-[Published article](https://doi.org/10.1093/bioinformatics/btl311) · [PDF report](AMAP.pdf) · [Proposed corrections](../correction/README.md) · [Calculations](../reproduction/README.md)
+[Illustrated review (PDF)](AMAP.pdf) · [Paper](https://doi.org/10.1093/bioinformatics/btl311) · [Corrections](../correction/) · [All calculations](../reproduction/) · [Mathematical note](../math/)
 
-The archived counts reproduce every AMAP score in the two tables. They also expose differences for two comparator programs. Separately, an equation in the paper optimizes an expected count that need not give the highest expected sensitivity.
+## Recovered results
 
-![Pooled scores by method. A difference between the workbook and the article can reflect different versions or runs.](../reproduction/comparison.png)
+We recovered 11,412 group-by-configuration records from the March 2006 Excel workbook. Its two pivot caches agree on the selected counts. Both benchmark conditions have the same number of groups, 209 Twilight and 425 Superfamily. We checked the group identifiers, reference denominators and total sequence lengths across methods.
 
-## Findings
+**The three AMAP settings reproduce 72 of 72 published scores and six of six average runtimes.** This includes the paper’s main result about alignment metric accuracy (AMA). Default AMAP leads without false positives (59.6%) and AMAPsp leads with them (91.4%). AMAPsp has the highest pooled specificity both times. Of the six pooled comparisons, the leader changes only for sensitivity with false positives.
 
-### Equation (1). Expected counts and expected fractions
+![Published and recalculated pooled specificity and sensitivity](../reproduction/comparison.png)
 
-With gap factor zero, summing posterior match probabilities gives the expected number of correct pairs, up to a constant. The developer score divides that number by the number of pairs in the reference. Under a posterior over references, the denominator can vary. The ranking can change.
+The group scores were computed as shared pairs divided by reference pairs for sensitivity, and shared pairs divided by predicted pairs for specificity. AMA counts two residues per shared pair and one per shared gap assignment, divided by the total residue count across sequence pairs. The workbook assigns one to an empty fraction. We compared means of group scores separately from ratios of pooled counts. The average times come from the saved timing records. The original source builds and passes a short example. We did not reconstruct all historical benchmark runs from the input sequences.
 
-### A two-position counterexample
+## Which comparisons change?
 
-Let the reference be A, matching positions (1,1) and (2,2), with probability 0.4. Otherwise it is B, matching only (1,2). These are valid alignments of two strings of length two. Predicting A gives 0.8 expected correct pairs and B gives 0.6. Their expected developer scores are 0.4 and 0.6. Equation (1) favors A and expected sensitivity favors B. The AMA denominator, in contrast, depends only on the fixed sequence lengths.
+Across all programs, 184/216 scores and 10/18 times agree. The score differences involve all 24 T-Coffee entries and eight ProbCons entries. The workbook predates publication and does not identify the final comparator runs.
 
-### Results and Table 1. Specificity
+| Pooled sensitivity | T-Coffee, journal | T-Coffee, workbook | AMAPsn, both |
+| --- | ---: | ---: | ---: |
+| Table 1, without false positives | 39.4% | 43.07% | 43.3% |
+| Table 2, with false positives | 26.7% | 41.07% | 35.7% |
 
-The text attributes both highest pooled sensitivity and highest specificity to AMAPsn. Its pooled sensitivity is 43.3%. Its specificity is 39.1%, below Align-m at 45.4%, default AMAP at 59.7% and AMAPsp at 78.1%. The different settings illustrate a tradeoff. This correction follows directly from the published table.
+The first comparison narrows the AMAPsn lead from 3.9 to about 0.2 percentage points. The second reverses the ranking. The [submitted Figure 3](../reproduction/AMAP-Figure-3.pdf) concerns **only the first comparison**. Its T-Coffee square lies 0.4 pixels from the workbook point and 33.7 pixels from Table 1. The source EPS and the bitmap extracted from the author PDF agree pixel for pixel. We could not independently check the final journal artwork.
 
-## Checks and interpretation
+The paper also describes an AMAP line that dominates all competitors. An interpolated line can pass above and to the left of another method even if no recorded setting does. Among [52 archived AMAP settings](../reproduction/pooled.csv), none exceeds Align-m in both measures. Align-m gives 35.172% sensitivity and 45.382% specificity. The setting `amap_0.25` gives 35.658% and 45.305%, and `amap_tgf_0` gives 34.724% and 46.115%. This check cannot rule out unrecorded settings.
 
-### Hidden workbook records
+## Specificity in the Results text
 
-The March 2006 workbook has two visible pivot tables. Cache streams 0003 and 0004 each contain the same selected counts for nine configurations across 1,268 groups. There are 209 Twilight and 425 Superfamily groups in each of the two conditions. We keyed comparisons by group and checked reference denominators and lengths.
+The paper attributes both highest sensitivity and highest specificity to AMAPsn. In Table 1 its pooled sensitivity is indeed highest at 43.3%. Its specificity of 39.1% trails Align-m at 45.4%, default AMAP at 59.7% and AMAPsp at 78.1%. The archived counts confirm these published numbers.
 
-### Scores recalculated from counts
+## Expected count and expected sensitivity
 
-Sensitivity and specificity divide shared pairs by reference and predicted pairs, respectively. AMA counts two residues per shared pair and one per shared gap assignment. We computed the per-group means and pooled ratios separately. The archived convention assigns one to an empty fraction. All 72 AMAP scores and all six AMAP times round as printed. Across programs 184/216 scores and 10/18 timings agree.
+Consider two strings of length two. With probability 0.4 the reference is A, matching (1,1) and (2,2). With probability 0.6 it is B, matching only (1,2).
 
-### What changed for the other programs
+| Prediction | Expected correct pairs | Expected fraction of reference pairs recovered |
+| --- | ---: | ---: |
+| A | 0.8 | 0.4 |
+| B | 0.6 | 0.6 |
 
-All 24 T-Coffee scores and eight ProbCons scores differ. With false positives the cached pooled T-Coffee sensitivity is 41.07% versus 26.7% in Table 2. This would reverse its ranking against AMAPsn at 35.7%. The workbook predates publication. It does not establish which comparator run supplied the final values. No replacement of those values is proposed.
+Equation (1) at zero gap factor favors A, whereas expected sensitivity favors B. The reference denominator varies. AMA has a fixed denominator for given lengths. This issue in the interpretation of the objective does not affect scores against fixed references. [Exact calculation](../reproduction/check.py) · [Further results and proofs](../math/)
 
-### Algorithm and implementation
+## Implementation
 
-The ratio-of-sums lemma follows by weighting each ratio by its positive denominator. It bounds a merged ratio by the larger old ratio. AMAP 2.0 implements the ratio threshold in MultiSequenceDag.h. At line 745 it can compare against the top of an empty queue after popping the last entry. A guarded copy reaches that branch on a one-column example. No effect on the published runs is established.
+The dynamic ratio calculation in [MultiSequenceDag.h](../software/amap-2.0/MultiSequenceDag.h#L219-L250) uses sums of match and gap weights. The paper’s weighted-average lemma bounds a combined ratio by the larger constituent ratio. Individual lower ratios can rise. The [mathematical note](../math/theorem.pdf) explains what the maximum bound guarantees for the ideal rule.
 
-### Data and image screening
+At [line 745](../software/amap-2.0/MultiSequenceDag.h#L745), the program can call `top()` after popping the last candidate. A [guarded copy](../software/queue-test.sh) reaches this comparison on a single-column example. Its effect on the published runs is unknown. The archived source remains unchanged.
 
-The numeric screens used the journal table values. The author PDF and a teaching mirror agree byte for byte. They count as one draft. The worksheet is a pivot summary. The cache is what makes the group-level reproduction possible.
+## Disclosures and scope
 
-### Limits
+The paper acknowledges NSF and NIH support. The two authors evaluated their own software. No commercial interest was established by the article, funding text or original software notice. The AMAP README describes the distribution as public domain.
 
-The cached counts allow rescoring but do not regenerate alignments. The official DOI record, a journal-layout copy and the earlier submission were distinguished. The submission differs in several cells. No original T-Coffee command log or complete SABmark run history was recovered.
-
-### Disclosures and independence
-
-The paper acknowledges NSF and NIH support. The two authors evaluated their own software. No commercial interest was established by the paper, funding text or original software notice. The AMAP README describes the distribution as public domain.
-
-The review was prepared with Codex for an author of the paper. The authors’ archived materials and the journal can share a common source. Agreement between those files establishes consistency, not external replication. The disclosure check was limited to the article, acknowledgments and associated materials. The [record and coverage notes](../provenance/README.md) identify the boundaries of the review.
+This retrospective review was prepared with Codex for a coauthor. The archived materials and the paper may share the same underlying runs. The agreement demonstrates consistency with the saved records. The [coverage notes](../provenance/) describe the other checks and limitations.
